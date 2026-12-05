@@ -79,10 +79,28 @@
                     </h1>
                     <p class="text-xs text-blue-100 mt-0.5">Chinh phục từ vựng xuất khẩu lao động</p>
                 </div>
-                <div class="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                    <span id="header-vocab-count">0 từ</span>
+                <div class="flex items-center gap-2">
+                    <!-- Nút mở cài đặt tốc độ đọc -->
+                    <button onclick="toggleSpeedControl()" class="bg-white/20 hover:bg-white/30 backdrop-blur-sm px-2.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition" title="Cài đặt tốc độ đọc">
+                        <i data-lucide="gauge" class="w-3.5 h-3.5 text-yellow-300"></i>
+                        <span id="header-speed-badge">1.0x</span>
+                    </button>
+                    <div class="bg-white/20 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span id="header-vocab-count">0 từ</span>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Thanh điều chỉnh tốc độ giọng đọc (Ẩn/Hiện khi bấm nút tốc độ) -->
+            <div id="speed-control-panel" class="hidden mt-3 pt-3 border-t border-white/20 flex items-center justify-between gap-3 animate-fade-in">
+                <span class="text-xs font-medium text-blue-100 flex items-center gap-1 shrink-0">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Tốc độ đọc:
+                </span>
+                <input type="range" id="global-speed-slider" min="0.5" max="1.3" step="0.1" value="1.0" oninput="updateGlobalSpeed(this.value)" class="w-full h-1.5 bg-blue-900/50 rounded-lg appearance-none cursor-pointer accent-yellow-300">
+                <button onclick="testCurrentSpeed()" class="text-[11px] bg-yellow-400 text-blue-950 font-bold px-2.5 py-1 rounded-lg shrink-0 active:scale-95">
+                    Nghe thử
+                </button>
             </div>
         </header>
 
@@ -139,18 +157,33 @@
 
                     <!-- Form Tải File Excel/CSV -->
                     <div id="form-file" class="hidden space-y-3">
+                        <!-- Tùy chọn chế độ Update file -->
+                        <div class="bg-white p-2.5 rounded-xl border border-blue-100 space-y-1.5">
+                            <span class="text-[11px] font-bold text-slate-600 block">Chế độ xử lý khi tải file lên:</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer bg-blue-50/70 p-2 rounded-lg border border-blue-200">
+                                    <input type="radio" name="import-mode" value="merge" checked class="text-blue-600 focus:ring-blue-500">
+                                    <span>Gộp & Cập nhật</span>
+                                </label>
+                                <label class="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                    <input type="radio" name="import-mode" value="replace" class="text-rose-600 focus:ring-rose-500">
+                                    <span>Thay thế toàn bộ</span>
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="border-2 border-dashed border-blue-300 bg-white rounded-xl p-5 text-center relative hover:bg-blue-50/50 transition">
                             <input type="file" id="file-upload" accept=".xlsx, .xls, .csv" onchange="handleFileUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                             <i data-lucide="file-spreadsheet" class="w-8 h-8 text-blue-500 mx-auto mb-2"></i>
                             <p class="text-sm font-semibold text-slate-700">Chạm để chọn file Excel hoặc CSV</p>
-                            <p class="text-xs text-slate-400 mt-1">Hỗ trợ cột: Tiếng Hàn | Tiếng Việt | Bài học | Mẹo nhớ</p>
+                            <p class="text-xs text-slate-400 mt-1">Cột: Tiếng Hàn | Tiếng Việt | Bài học | Mẹo nhớ</p>
                         </div>
                         <div class="flex justify-between items-center pt-1">
                             <button type="button" onclick="downloadSampleExcel()" class="text-xs text-blue-600 font-semibold hover:underline flex items-center gap-1">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Tải file Excel mẫu
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Tải file mẫu
                             </button>
-                            <button type="button" onclick="loadSampleData()" class="text-xs text-indigo-600 font-semibold hover:underline flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Nạp nhanh dữ liệu EPS mẫu
+                            <button type="button" onclick="exportToExcel()" class="text-xs text-emerald-600 font-semibold hover:underline flex items-center gap-1">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Xuất kho từ hiện tại
                             </button>
                         </div>
                     </div>
@@ -231,7 +264,19 @@
                             <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
                         </button>
 
-                        <!-- Chế độ 4: Nghe thụ động (Audio Mode) -->
+                        <!-- Chế độ 4: Luyện viết chính tả (Gõ bàn phím) -->
+                        <button onclick="startLesson('typing')" class="flex items-center gap-4 p-4 bg-white border border-slate-200 hover:border-rose-400 rounded-2xl shadow-sm hover:shadow transition text-left active:scale-[0.99]">
+                            <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="keyboard" class="w-6 h-6"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-bold text-slate-800 text-base">Luyện Gõ Tiếng Hàn</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Nhìn nghĩa tiếng Việt & tự gõ lại chữ Hàn bằng bàn phím</p>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+                        </button>
+
+                        <!-- Chế độ 5: Nghe thụ động (Audio Mode) -->
                         <button onclick="startLesson('audio')" class="flex items-center gap-4 p-4 bg-white border border-slate-200 hover:border-purple-400 rounded-2xl shadow-sm hover:shadow transition text-left active:scale-[0.99]">
                             <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
                                 <i data-lucide="headphones" class="w-6 h-6"></i>
@@ -326,7 +371,52 @@
                     </div>
                 </div>
 
-                <!-- 4. GIAO DIỆN NGHE THỤ ĐỘNG (AUDIO MODE) -->
+                <!-- 4. GIAO DIỆN LUYỆN GÕ TIẾNG HÀN (TYPING) -->
+                <div id="view-typing" class="hidden flex-1 flex flex-col justify-between py-2">
+                    <div class="bg-rose-50/60 border border-rose-100 rounded-3xl p-5 text-center space-y-2">
+                        <span id="typing-topic" class="text-[11px] font-bold text-rose-600 bg-rose-100 px-2.5 py-0.5 rounded-full">Chủ đề</span>
+                        <p class="text-xs text-slate-500 pt-1">Hãy viết từ tiếng Hàn cho nghĩa sau:</p>
+                        <h2 id="typing-vi" class="text-2xl font-bold text-slate-800">Mũ bảo hộ</h2>
+                        <p id="typing-mnemonic" class="text-xs text-amber-700 bg-amber-50 border border-amber-200/60 rounded-xl py-1.5 px-3 inline-block mt-1">
+                            Mẹo nhớ...
+                        </p>
+                    </div>
+
+                    <!-- Khu vực nhập bàn phím -->
+                    <form onsubmit="checkTypingAnswer(event)" class="my-4 space-y-3">
+                        <div class="relative">
+                            <input type="text" id="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Gõ tiếng Hàn tại đây..." class="w-full text-center text-2xl font-bold font-korean py-4 px-4 bg-white border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-blue-500 transition">
+                        </div>
+
+                        <!-- Hiển thị gợi ý từng chữ cái -->
+                        <div id="typing-hint-display" class="text-center text-sm font-korean tracking-widest text-blue-600 font-bold min-h-[24px]"></div>
+
+                        <!-- Phản hồi đúng/sai chi tiết -->
+                        <div id="typing-feedback" class="hidden rounded-2xl p-3.5 text-center space-y-1.5">
+                            <p id="typing-feedback-title" class="text-sm font-bold"></p>
+                            <div class="flex items-center justify-center gap-2">
+                                <span id="typing-correct-answer" class="text-xl font-bold font-korean"></span>
+                                <button type="button" onclick="speakCurrentTyping()" class="p-1.5 bg-white/80 rounded-full shadow-sm text-blue-600">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button type="button" id="btn-typing-hint" onclick="giveTypingHint()" class="col-span-1 py-3 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded-xl text-xs flex items-center justify-center gap-1 active:scale-95 transition">
+                                <i data-lucide="lightbulb" class="w-4 h-4"></i> Gợi ý chữ
+                            </button>
+                            <button type="submit" id="btn-typing-submit" class="col-span-2 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow-md active:scale-95 transition">
+                                Kiểm tra đáp án
+                            </button>
+                            <button type="button" id="btn-typing-next" onclick="nextTypingQuestion()" class="hidden col-span-3 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md active:scale-95 transition">
+                                Tiếp tục từ tiếp theo →
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 5. GIAO DIỆN NGHE THỤ ĐỘNG (AUDIO MODE) -->
                 <div id="view-audio" class="hidden flex-1 flex flex-col items-center justify-center text-center py-6 space-y-6">
                     <div class="w-24 h-24 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center relative">
                         <span id="audio-pulse" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-30"></span>
@@ -416,10 +506,17 @@
         // Biến lưu trữ từ vựng trong phiên làm việc (In-Memory State)
         let vocabList = [...DEFAULT_EPS_VOCAB];
         
+        // Tốc độ giọng đọc mặc định toàn cục
+        let globalSpeechRate = 1.0;
+        
         // Các biến phục vụ chế độ học tập
         let currentLessonList = [];
         let currentIndex = 0;
         let isCardFlipped = false;
+        
+        // Biến cho chế độ Luyện Gõ (Typing)
+        let typingHintLevel = 0;
+        let isTypingChecked = false;
         
         // Biến cho chế độ Nối từ (Matching)
         let matchSelectedKo = null;
@@ -437,6 +534,21 @@
             renderVocabList();
             updateStats();
         };
+
+        // --- 1.5 QUẢN LÝ TỐC ĐỘ GIỌNG ĐỌC ---
+        function toggleSpeedControl() {
+            const panel = document.getElementById('speed-control-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function updateGlobalSpeed(val) {
+            globalSpeechRate = parseFloat(val);
+            document.getElementById('header-speed-badge').innerText = globalSpeechRate.toFixed(1) + 'x';
+        }
+
+        function testCurrentSpeed() {
+            speakKorean("안녕하세요, 한국어 공부 화이팅!", globalSpeechRate);
+        }
 
         // --- 2. HÀM THÔNG BÁO (TOAST) THAY THẾ ALERT ---
         function showToast(message, type = 'info') {
@@ -512,7 +624,7 @@
         }
 
         // --- 4. CHỨC NĂNG PHÁT ÂM TIẾNG HÀN (WEB SPEECH API) ---
-        function speakKorean(text, rate = 1.0) {
+        function speakKorean(text, customRate = null) {
             if (!('speechSynthesis' in window)) {
                 showToast("Trình duyệt không hỗ trợ phát âm tự động", "error");
                 return;
@@ -520,7 +632,8 @@
             window.speechSynthesis.cancel(); // Dừng câu đang đọc dở
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'ko-KR';
-            utterance.rate = rate;
+            // Nếu không truyền tốc độ riêng (như nút 0.6x ở Flashcard) thì dùng tốc độ cài đặt chung
+            utterance.rate = customRate !== null ? customRate : globalSpeechRate;
             window.speechSynthesis.speak(utterance);
         }
 
@@ -554,6 +667,8 @@
             const file = e.target.files[0];
             if (!file) return;
 
+            const importMode = document.querySelector('input[name="import-mode"]:checked').value;
+
             const reader = new FileReader();
             reader.onload = function(event) {
                 try {
@@ -562,10 +677,16 @@
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
                     
-                    // Chuyển dữ liệu sheet thành mảng các mảng (bỏ qua dòng tiêu đề nếu có)
+                    // Chuyển dữ liệu sheet thành mảng các mảng
                     const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
                     
+                    if (importMode === 'replace') {
+                        vocabList = [];
+                    }
+
                     let addedCount = 0;
+                    let updatedCount = 0;
+
                     rows.forEach((row, index) => {
                         if (row.length >= 2 && row[0] && row[1]) {
                             const ko = String(row[0]).trim();
@@ -575,23 +696,44 @@
 
                             const topic = row[2] ? String(row[2]).trim() : "Nhập từ File";
                             const mnemonic = row[3] ? String(row[3]).trim() : "";
+                            // Hỗ trợ đọc lại cột trạng thái (cột E) nếu người dùng xuất file ra rồi nạp lại
+                            const statusText = row[4] ? String(row[4]).trim().toLowerCase() : "";
+                            const isMasteredFromFile = statusText === "đã thuộc";
 
-                            vocabList.unshift({
-                                id: Date.now() + index,
-                                ko,
-                                vi,
-                                topic,
-                                mnemonic,
-                                mastered: false
-                            });
-                            addedCount++;
+                            // Kiểm tra xem từ tiếng Hàn này đã tồn tại trong danh sách chưa
+                            const existingIndex = vocabList.findIndex(v => v.ko.replace(/\s+/g, '') === ko.replace(/\s+/g, ''));
+
+                            if (existingIndex !== -1 && importMode === 'merge') {
+                                // Cập nhật thông tin mới nhưng giữ nguyên trạng thái đã thuộc (hoặc lấy từ file nếu có)
+                                vocabList[existingIndex].vi = vi;
+                                vocabList[existingIndex].topic = topic;
+                                vocabList[existingIndex].mnemonic = mnemonic;
+                                if (row[4]) vocabList[existingIndex].mastered = isMasteredFromFile;
+                                updatedCount++;
+                            } else {
+                                // Thêm từ mới
+                                vocabList.unshift({
+                                    id: Date.now() + index,
+                                    ko,
+                                    vi,
+                                    topic,
+                                    mnemonic,
+                                    mastered: isMasteredFromFile
+                                });
+                                addedCount++;
+                            }
                         }
                     });
 
-                    if (addedCount > 0) {
+                    if (addedCount > 0 || updatedCount > 0) {
                         updateTopicDropdowns();
                         renderVocabList();
-                        showToast(`Đã nạp thành công ${addedCount} từ vựng từ file!`, "success");
+                        updateStats();
+                        if (importMode === 'replace') {
+                            showToast(`Đã thay thế kho từ mới với ${addedCount} từ vựng!`, "success");
+                        } else {
+                            showToast(`Hoàn tất: Thêm mới ${addedCount} từ, Cập nhật ${updatedCount} từ!`, "success");
+                        }
                     } else {
                         showToast("Không tìm thấy dữ liệu hợp lệ trong file.", "error");
                     }
@@ -729,7 +871,7 @@
             switchTab('active-lesson');
 
             // Ẩn tất cả các view bài học
-            ['flashcard', 'quiz', 'match', 'audio'].forEach(v => {
+            ['flashcard', 'quiz', 'match', 'typing', 'audio'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
             });
 
@@ -745,6 +887,10 @@
                 document.getElementById('lesson-title').innerText = "Nối Từ Siêu Tốc";
                 document.getElementById('view-match').classList.remove('hidden');
                 initMatchGame();
+            } else if (mode === 'typing') {
+                document.getElementById('lesson-title').innerText = "Luyện Gõ Tiếng Hàn";
+                document.getElementById('view-typing').classList.remove('hidden');
+                renderTypingQuestion();
             } else if (mode === 'audio') {
                 document.getElementById('lesson-title').innerText = "Nghe Thụ Động";
                 document.getElementById('view-audio').classList.remove('hidden');
@@ -803,6 +949,9 @@
             if (item) speakKorean(item.ko, rate);
         }
 
+        // Cập nhật nút nghe chuẩn trên Flashcard để dùng globalSpeechRate
+        // (Trong HTML nút volume-2 gọi speakCurrentFlashcard(null) sẽ lấy globalSpeechRate)
+        
         function rateFlashcard(isMastered) {
             const currentItem = currentLessonList[currentIndex];
             // Cập nhật trạng thái trong danh sách gốc
@@ -966,7 +1115,133 @@
             matchSelectedVi = null;
         }
 
-        // --- CHẾ ĐỘ 4: NGHE THỤ ĐỘNG (AUDIO MODE) ---
+        // --- CHẾ ĐỘ 4: LUYỆN GÕ TIẾNG HÀN (TYPING MODE) ---
+        function renderTypingQuestion() {
+            if (currentIndex >= currentLessonList.length) {
+                showToast("Chúc mừng! Bạn đã hoàn thành bài luyện viết!", "success");
+                exitLesson();
+                return;
+            }
+
+            const item = currentLessonList[currentIndex];
+            document.getElementById('lesson-progress').innerText = `${currentIndex + 1}/${currentLessonList.length}`;
+            
+            typingHintLevel = 0;
+            isTypingChecked = false;
+
+            document.getElementById('typing-topic').innerText = item.topic;
+            document.getElementById('typing-vi').innerText = item.vi;
+            
+            const mnemonicEl = document.getElementById('typing-mnemonic');
+            if (item.mnemonic) {
+                mnemonicEl.classList.remove('hidden');
+                mnemonicEl.innerText = "💡 " + item.mnemonic;
+            } else {
+                mnemonicEl.classList.add('hidden');
+            }
+
+            const inputEl = document.getElementById('typing-input');
+            inputEl.value = '';
+            inputEl.disabled = false;
+            inputEl.className = "w-full text-center text-2xl font-bold font-korean py-4 px-4 bg-white border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-blue-500 transition";
+            
+            document.getElementById('typing-hint-display').innerText = '';
+            document.getElementById('typing-feedback').classList.add('hidden');
+            document.getElementById('btn-typing-hint').classList.remove('hidden');
+            document.getElementById('btn-typing-submit').classList.remove('hidden');
+            document.getElementById('btn-typing-next').classList.add('hidden');
+
+            setTimeout(() => inputEl.focus(), 100);
+        }
+
+        function giveTypingHint() {
+            const item = currentLessonList[currentIndex];
+            if (!item) return;
+            const target = item.ko;
+            
+            if (typingHintLevel < target.length) {
+                typingHintLevel++;
+                // Hiển thị số ký tự đã gợi ý + dấu gạch dưới cho phần còn lại
+                let hintStr = "";
+                for (let i = 0; i < target.length; i++) {
+                    if (target[i] === ' ') {
+                        hintStr += "  ";
+                    } else if (i < typingHintLevel) {
+                        hintStr += target[i];
+                    } else {
+                        hintStr += "_ ";
+                    }
+                }
+                document.getElementById('typing-hint-display').innerText = "Gợi ý: " + hintStr;
+            }
+        }
+
+        function checkTypingAnswer(e) {
+            e.preventDefault();
+            if (isTypingChecked) {
+                nextTypingQuestion();
+                return;
+            }
+
+            const item = currentLessonList[currentIndex];
+            const inputEl = document.getElementById('typing-input');
+            const userAns = inputEl.value.trim();
+
+            if (!userAns) {
+                showToast("Hãy gõ từ tiếng Hàn trước khi kiểm tra!", "info");
+                return;
+            }
+
+            isTypingChecked = true;
+            inputEl.disabled = true;
+
+            // Chuẩn hóa khoảng trắng để so sánh công bằng (VD: "전원을 끄다" hoặc "전원을끄다")
+            const normalizedUser = userAns.replace(/\s+/g, '');
+            const normalizedTarget = item.ko.replace(/\s+/g, '');
+            const isCorrect = normalizedUser === normalizedTarget;
+
+            const feedbackBox = document.getElementById('typing-feedback');
+            const feedbackTitle = document.getElementById('typing-feedback-title');
+            const correctAnsEl = document.getElementById('typing-correct-answer');
+            const originalItem = vocabList.find(v => v.id === item.id);
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800');
+            correctAnsEl.innerText = item.ko;
+
+            if (isCorrect) {
+                inputEl.classList.add('border-emerald-500', 'bg-emerald-50/40', 'text-emerald-800');
+                feedbackBox.classList.add('bg-emerald-50', 'text-emerald-800');
+                feedbackTitle.innerText = "🎉 Chính xác tuyệt đối!";
+                if (originalItem && typingHintLevel === 0) {
+                    originalItem.mastered = true;
+                }
+            } else {
+                inputEl.classList.add('border-rose-500', 'bg-rose-50/40', 'text-rose-800');
+                feedbackBox.classList.add('bg-rose-50', 'text-rose-800');
+                feedbackTitle.innerText = "❌ Chưa chính xác! Đáp án đúng là:";
+                if (originalItem) originalItem.mastered = false;
+                // Đẩy lại xuống cuối để luyện gõ lại
+                currentLessonList.push(item);
+            }
+
+            speakKorean(item.ko);
+            document.getElementById('btn-typing-hint').classList.add('hidden');
+            document.getElementById('btn-typing-submit').classList.add('hidden');
+            document.getElementById('btn-typing-next').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function speakCurrentTyping() {
+            const item = currentLessonList[currentIndex];
+            if (item) speakKorean(item.ko);
+        }
+
+        function nextTypingQuestion() {
+            currentIndex++;
+            renderTypingQuestion();
+        }
+
+        // --- CHẾ ĐỘ 5: NGHE THỤ ĐỘNG (AUDIO MODE) ---
         function startAudioMode() {
             isAudioPlaying = true;
             currentIndex = 0;
@@ -1017,14 +1292,14 @@
             document.getElementById('lesson-progress').innerText = `${currentIndex + 1}/${currentLessonList.length}`;
             document.getElementById('audio-ko').innerText = item.ko;
             document.getElementById('audio-vi').innerText = item.vi;
+            // Đọc tiếng Hàn lần 1 theo tốc độ người dùng cài đặt
+            speakKorean(item.ko, globalSpeechRate);
 
-            // Đọc tiếng Hàn lần 1
-            speakKorean(item.ko, 0.9);
-
-            // Sau 2.2 giây đọc tiếng Hàn lần 2 (chậm hơn chút để nghe rõ)
+            // Sau 2.2 giây đọc tiếng Hàn lần 2 (chậm hơn 15% so với tốc độ cài đặt để nghe rõ âm cuối)
             audioTimer = setTimeout(() => {
                 if (!isAudioPlaying) return;
-                speakKorean(item.ko, 0.75);
+                const slowerRate = Math.max(0.5, globalSpeechRate - 0.15);
+                speakKorean(item.ko, slowerRate);
 
                 // Sau 2.5 giây nữa chuyển sang từ tiếp theo
                 audioTimer = setTimeout(() => {
