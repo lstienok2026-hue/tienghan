@@ -93,14 +93,21 @@
             </div>
 
             <!-- Thanh điều chỉnh tốc độ giọng đọc (Ẩn/Hiện khi bấm nút tốc độ) -->
-            <div id="speed-control-panel" class="hidden mt-3 pt-3 border-t border-white/20 flex items-center justify-between gap-3 animate-fade-in">
-                <span class="text-xs font-medium text-blue-100 flex items-center gap-1 shrink-0">
-                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Tốc độ đọc:
-                </span>
-                <input type="range" id="global-speed-slider" min="0.5" max="1.3" step="0.1" value="1.0" oninput="updateGlobalSpeed(this.value)" class="w-full h-1.5 bg-blue-900/50 rounded-lg appearance-none cursor-pointer accent-yellow-300">
-                <button onclick="testCurrentSpeed()" class="text-[11px] bg-yellow-400 text-blue-950 font-bold px-2.5 py-1 rounded-lg shrink-0 active:scale-95">
-                    Nghe thử
-                </button>
+            <div id="speed-control-panel" class="hidden mt-3 pt-3 border-t border-white/20 space-y-3 animate-fade-in">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-xs font-medium text-blue-100 flex items-center gap-1 shrink-0">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Tốc độ đọc:
+                    </span>
+                    <input type="range" id="global-speed-slider" min="0.5" max="1.3" step="0.1" value="1.0" oninput="updateGlobalSpeed(this.value)" class="flex-1 h-1.5 bg-blue-900/50 rounded-lg appearance-none cursor-pointer accent-yellow-300">
+                    <button onclick="testCurrentSpeed()" class="text-[11px] bg-yellow-400 text-blue-950 font-bold px-2.5 py-1 rounded-lg shrink-0 active:scale-95">Nghe thử</button>
+                </div>
+                <div>
+                    <label for="korean-voice-select" class="block text-xs font-medium text-blue-100 mb-1.5">Giọng tiếng Hàn trên máy:</label>
+                    <select id="korean-voice-select" onchange="setKoreanVoice(this.value)" class="w-full rounded-lg px-3 py-2 text-xs text-slate-800 bg-white border border-blue-200">
+                        <option value="">Tự chọn giọng Hàn tốt nhất</option>
+                    </select>
+                    <p id="voice-help" class="text-[10px] text-blue-100/90 mt-1">Danh sách giọng đọc phụ thuộc Windows và trình duyệt.</p>
+                </div>
             </div>
         </header>
 
@@ -219,7 +226,11 @@
                         <option value="ALL">Tất cả từ vựng hiện có</option>
                     </select>
                     <div class="mt-2 flex items-center justify-between text-xs text-indigo-700">
-                        <span>Ưu tiên từ chưa thuộc:</span>
+                        <span>Giữ đúng thứ tự trong Excel:</span>
+                        <input type="checkbox" id="preserve-excel-order" checked class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-xs text-indigo-700">
+                        <span>Ưu tiên từ chưa thuộc (khi không giữ thứ tự):</span>
                         <input type="checkbox" id="prioritize-unlearned" checked class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
                     </div>
                 </div>
@@ -551,6 +562,9 @@
         
         // Tốc độ giọng đọc mặc định toàn cục
         let globalSpeechRate = 1.0;
+        let availableSpeechVoices = [];
+        let selectedKoreanVoiceURI = '';
+        try { selectedKoreanVoiceURI = localStorage.getItem('tienok_korean_voice_uri') || ''; } catch (_) {}
         
         // Các biến phục vụ chế độ học tập
         let currentLessonList = [];
@@ -576,9 +590,63 @@
             updateTopicDropdowns();
             renderVocabList();
             updateStats();
+            initializeKoreanVoices();
         };
 
-        // --- 1.5 QUẢN LÝ TỐC ĐỘ GIỌNG ĐỌC ---
+        // --- 1.5 QUẢN LÝ TỐC ĐỘ VÀ GIỌNG ĐỌC ---
+        function initializeKoreanVoices() {
+            if (!('speechSynthesis' in window)) {
+                const help = document.getElementById('voice-help');
+                if (help) help.textContent = 'Trình duyệt này không hỗ trợ giọng đọc tự động.';
+                return;
+            }
+            const refresh = () => {
+                availableSpeechVoices = window.speechSynthesis.getVoices() || [];
+                const koreanVoices = availableSpeechVoices.filter(v => /^ko([_-]|$)/i.test(v.lang || ''));
+                const select = document.getElementById('korean-voice-select');
+                if (!select) return;
+                const previous = selectedKoreanVoiceURI;
+                select.innerHTML = '<option value="">Tự chọn giọng Hàn tốt nhất</option>';
+                koreanVoices.forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.voiceURI;
+                    option.textContent = `${voice.name} (${voice.lang})${voice.localService ? ' · trên máy' : ''}`;
+                    select.appendChild(option);
+                });
+                if (koreanVoices.some(v => v.voiceURI === previous)) {
+                    select.value = previous;
+                } else {
+                    selectedKoreanVoiceURI = '';
+                    select.value = '';
+                }
+                const help = document.getElementById('voice-help');
+                if (help) help.textContent = koreanVoices.length
+                    ? `Tìm thấy ${koreanVoices.length} giọng Hàn. Hãy chọn từng giọng và bấm “Nghe thử” để so sánh.`
+                    : 'Máy chưa cung cấp giọng tiếng Hàn. Hãy cài thêm Korean speech voice trong Windows rồi mở lại trình duyệt.';
+            };
+            refresh();
+            window.speechSynthesis.onvoiceschanged = refresh;
+            setTimeout(refresh, 500);
+        }
+
+        function setKoreanVoice(uri) {
+            selectedKoreanVoiceURI = uri || '';
+            try {
+                if (selectedKoreanVoiceURI) localStorage.setItem('tienok_korean_voice_uri', selectedKoreanVoiceURI);
+                else localStorage.removeItem('tienok_korean_voice_uri');
+            } catch (_) {}
+        }
+
+        function getPreferredKoreanVoice() {
+            const koreanVoices = availableSpeechVoices.filter(v => /^ko([_-]|$)/i.test(v.lang || ''));
+            if (selectedKoreanVoiceURI) {
+                const selected = koreanVoices.find(v => v.voiceURI === selectedKoreanVoiceURI);
+                if (selected) return selected;
+            }
+            // Ưu tiên giọng Hàn có tên/nhà cung cấp phổ biến; nếu không có thì lấy giọng Hàn đầu tiên.
+            return koreanVoices.find(v => /google|microsoft|sun.?hi|heami|yuna|in.?soon|seoyeon|neural/i.test(v.name || '')) || koreanVoices[0] || null;
+        }
+
         function toggleSpeedControl() {
             const panel = document.getElementById('speed-control-panel');
             panel.classList.toggle('hidden');
@@ -677,9 +745,16 @@
             const utterance = new SpeechSynthesisUtterance(String(text ?? ''));
             utterance.lang = 'ko-KR';
             utterance.rate = customRate !== null ? customRate : globalSpeechRate;
+            const voice = getPreferredKoreanVoice();
+            if (voice) {
+                utterance.voice = voice;
+                utterance.lang = voice.lang || 'ko-KR';
+            }
             if (typeof onEnd === 'function') {
-                utterance.onend = onEnd;
-                utterance.onerror = onEnd;
+                let called = false;
+                const finish = () => { if (called) return; called = true; onEnd(); };
+                utterance.onend = finish;
+                utterance.onerror = finish;
             }
             window.speechSynthesis.speak(utterance);
         }
@@ -742,12 +817,12 @@
                             const first = ko.toLowerCase();
                             if (index === 0 && (first.includes('tiếng hàn') || first.includes('tu tieng han') || first.includes('korean'))) return;
 
-                            // Ưu tiên cột chủ đề; nếu trống thì lấy tên sheet làm chủ đề.
-                            const topicFromColumn = row[2] ? String(row[2]).trim() : '';
-                            const topic = topicFromColumn || (sheetName && sheetName !== 'Sheet1' ? sheetName : 'Nhập từ File');
-                            const mnemonic = row[3] ? String(row[3]).trim() : '';
-                            const statusText = row[4] ? String(row[4]).trim().toLowerCase() : '';
-                            parsedRows.push({ ko, vi, topic: topic || 'Chung', mnemonic, mastered: statusText === 'đã thuộc' });
+                            // Quy ước: mỗi sheet là một bài; tên sheet là tên bài.
+                            // Cột C là mẹo nhớ/ghi chú, cột D là trạng thái (không dùng cột chủ đề).
+                            const topic = sheetName && sheetName !== 'Sheet1' ? sheetName : 'Bài 1';
+                            const mnemonic = row[2] ? String(row[2]).trim() : '';
+                            const statusText = row[3] ? String(row[3]).trim().toLowerCase() : '';
+                            parsedRows.push({ ko, vi, topic, mnemonic, mastered: statusText === 'đã thuộc' });
                         });
                     });
 
@@ -772,7 +847,7 @@
                             };
                             updatedCount++;
                         } else {
-                            workingList.unshift({ id: nextVocabId++, ...item });
+                            workingList.push({ id: nextVocabId++, ...item });
                             addedCount++;
                         }
                     });
@@ -801,11 +876,11 @@
                 return;
             }
             const wb = XLSX.utils.book_new();
-            const headers = [["Từ tiếng Hàn", "Nghĩa tiếng Việt", "Bài / Chủ đề", "Mẹo nhớ / Ghi chú", "Trạng thái"]];
+            const headers = [["Từ tiếng Hàn", "Nghĩa tiếng Việt", "Mẹo nhớ / Ghi chú", "Trạng thái"]];
             const topics = {
-                "Chào hỏi": [["안녕하세요", "Xin chào", "", "Câu chào thông dụng", ""]],
-                "Gia đình": [["가족", "Gia đình", "", "Tập hợp người thân", ""]],
-                "Công việc": [["일하다", "Làm việc", "", "Động từ", ""]]
+                "Bài 1": [["안녕하세요", "Xin chào", "Câu chào thông dụng", ""]],
+                "Bài 2": [["가족", "Gia đình", "Tập hợp người thân", ""]],
+                "Bài 3": [["일하다", "Làm việc", "Động từ", ""]]
             };
             Object.entries(topics).forEach(([sheetName, rows]) => {
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([...headers, ...rows]), sheetName);
@@ -892,6 +967,7 @@
         function startLesson(mode) {
             const selectedTopic = document.getElementById('learn-topic-select').value;
             const prioritizeUnlearned = document.getElementById('prioritize-unlearned').checked;
+            const preserveExcelOrder = document.getElementById('preserve-excel-order').checked;
 
             let pool = selectedTopic === 'ALL' ? [...vocabList] : vocabList.filter(v => v.topic === selectedTopic);
 
@@ -905,8 +981,10 @@
                 return;
             }
 
-            // Sắp xếp ưu tiên từ chưa thuộc lên trước, sau đó xáo trộn ngẫu nhiên
-            if (prioritizeUnlearned) {
+            // Mặc định giữ nguyên thứ tự trong sheet Excel. Chỉ xáo trộn khi người học bỏ chọn.
+            if (preserveExcelOrder) {
+                currentLessonList = [...pool];
+            } else if (prioritizeUnlearned) {
                 const unlearned = shuffleArray(pool.filter(v => !v.mastered));
                 const learned = shuffleArray(pool.filter(v => v.mastered));
                 currentLessonList = [...unlearned, ...learned];
@@ -1372,12 +1450,12 @@
                 return;
             }
             const wb = XLSX.utils.book_new();
-            const headers = ["Từ tiếng Hàn", "Nghĩa tiếng Việt", "Bài / Chủ đề", "Mẹo nhớ / Ghi chú", "Trạng thái"];
+            const headers = ["Từ tiếng Hàn", "Nghĩa tiếng Việt", "Mẹo nhớ / Ghi chú", "Trạng thái"];
             const grouped = new Map();
             vocabList.forEach(v => {
                 const topic = String(v.topic || 'Chung');
                 if (!grouped.has(topic)) grouped.set(topic, []);
-                grouped.get(topic).push([v.ko, v.vi, topic, v.mnemonic || '', v.mastered ? "Đã thuộc" : "Chưa thuộc"]);
+                grouped.get(topic).push([v.ko, v.vi, v.mnemonic || '', v.mastered ? "Đã thuộc" : "Chưa thuộc"]);
             });
             const usedNames = new Set();
             grouped.forEach((rows, topic) => {
