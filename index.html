@@ -768,7 +768,8 @@
 
             if (!ko || !vi) return;
 
-            vocabList.unshift({
+            // Thêm từ thủ công vào cuối kho để không làm xáo trộn thứ tự đã nhập từ Excel.
+            vocabList.push({
                 id: nextVocabId++,
                 ko,
                 vi,
@@ -905,13 +906,28 @@
             showToast("Đã xóa từ vựng", "info");
         }
 
+        // Sắp xếp tên bài theo số tự nhiên: Bài 1, Bài 2, ... Bài 10, Bài 11.
+        // Không sắp xếp lại vocabList: thứ tự các từ trong mỗi sheet Excel được giữ nguyên.
+        function compareTopicNames(a, b) {
+            const lessonNumber = value => {
+                const match = String(value).match(/^\s*b[aà]i\s*0*(\d+)/i);
+                return match ? Number(match[1]) : null;
+            };
+            const na = lessonNumber(a);
+            const nb = lessonNumber(b);
+            if (na !== null && nb !== null && na !== nb) return na - nb;
+            if (na !== null && nb === null) return -1;
+            if (na === null && nb !== null) return 1;
+            return String(a).localeCompare(String(b), 'vi', { numeric: true, sensitivity: 'base' });
+        }
+
         function updateTopicDropdowns() {
             const counts = new Map();
             vocabList.forEach(v => {
                 const topic = String(v.topic || 'Chung');
                 counts.set(topic, (counts.get(topic) || 0) + 1);
             });
-            const topics = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'vi'));
+            const topics = [...counts.keys()].sort(compareTopicNames);
             const filterSelect = document.getElementById('filter-topic');
             const learnSelect = document.getElementById('learn-topic-select');
             const currentFilter = filterSelect.value;
